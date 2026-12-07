@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Admin check: aman dari runtime error jika claim belum diset di token
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('role', '') == 'admin' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ==========================================
+    // 1. Koleksi Profil Pengguna (users)
+    // ==========================================
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId);
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================
+    // 2. Koleksi Transaksi Servis (bookings)
+    // ==========================================
+    match /bookings/{bookingId} {
+      // Pengguna hanya dapat membaca dokumen miliknya; Admin dapat membaca semua
+      allow read: if isAuthenticated() && (
+        resource == null || resource.data.userId == request.auth.uid || isAdmin()
+      );
+
+      // Pengguna HANYA dapat membuat booking atas nama UID miliknya sendiri
+      // dengan status awal wajib 'pending'
+      allow create: if isAuthenticated() 
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Pengguna biasa HANYA boleh mengubah status menjadi 'cancelled' untuk pesanannya sendiri.
+      // Pengguna TIDAK dapat mengubah status menjadi 'confirmed', 'processing', atau 'completed',
+      // dan TIDAK dapat mengubah userId pemilik pesanan.
+      allow update: if isAuthenticated() && (
+        isAdmin() || (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.status == 'cancelled'
+          && resource.data.status != 'cancelled'
+          && resource.data.status != 'completed'
+        )
+      );
+
+      // Penghapusan dokumen hanya boleh dilakukan oleh Admin
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================
+    // 3. Koleksi Kunci Jadwal (booking_slots)
+    // ==========================================
+    match /booking_slots/{slotId} {
+      // Semua pengguna terautentikasi dapat membaca slot untuk mengecek ketersediaan jam
+      allow read: if isAuthenticated();
+
+      // Membuat slot baru saat booking (create):
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.isBooked == true;
+
+      // Update slot yang sudah ada (update):
+      // A) Pelanggan memesan slot yang tersedia/pernah dibatalkan (isBooked -> true, status -> 'confirmed')
+      // B) Pelanggan membatalkan slot miliknya sendiri (isBooked -> false, status -> 'cancelled')
+      // C) Admin
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        // Kasus A: Booking slot yang statusnya kosong / pernah dibatalkan
+        (
+          (!resource.data.isBooked || resource.data.status == 'cancelled')
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.isBooked == true
+          && request.resource.data.status == 'confirmed'
+        ) ||
+        // Kasus B: Pembatalan slot oleh pemiliknya
+        (
+          resource.data.userId == request.auth.uid
+          && request.resource.data.isBooked == false
+          && request.resource.data.status == 'cancelled'
+        )
+      );
+
+      // Penghapusan slot hanya boleh dilakukan oleh Admin
+      allow delete: if isAdmin();
+    }
+  }
+}

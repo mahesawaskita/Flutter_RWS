@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "991714237468",
+    "project_id": "rws-racing",
+    "storage_bucket": "rws-racing.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991714237468:android:9a0acecb169f80b83553d9",
+        "android_client_info": {
+          "package_name": "com.example.tugas_kelompok"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvUpQpxBzS2Yof5ZGq_0OWHulUoNV_HqE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
