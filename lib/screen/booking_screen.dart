@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../main.dart';
 import '../models/vehicle_model.dart';
 import '../models/booking_model.dart';
 import '../services/booking_service.dart';
@@ -357,25 +358,54 @@ class _BookingScreenState extends State<BookingScreen> {
           ],
         ),
         actions: [
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: teal,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    RwsRacingApp.homeTabNotifier.value = 2;
+                    Navigator.pop(ctx);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  },
+                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                  label: const Text(
+                    'Lihat Riwayat Booking',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: teal,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                 ),
               ),
-              child: const Text(
-                'Kembali ke Beranda',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: () {
+                    RwsRacingApp.homeTabNotifier.value = 0;
+                    Navigator.pop(ctx);
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: teal,
+                    side: const BorderSide(color: teal),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Kembali ke Beranda',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),

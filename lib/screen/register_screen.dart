@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../theme/app_theme.dart';
 import 'login_screen.dart' show LoginScreen;
 
-const Color registerTeal = Color(0xFF105A6A);
-const Color registerDark = Color(0xFF12343B);
-const Color registerLight = Color(0xFFF2F7F8);
+const Color registerTeal = RwsTheme.teal;
+const Color registerDark = RwsTheme.navy;
+const Color registerLight = RwsTheme.lightBg;
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -77,12 +78,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(registrationSuccess: true),
-        ),
-        (route) => false,
-      );
+      // Kembali ke LoginScreen di bawah AuthWrapper agar AuthWrapper tetap aktif
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.of(context).pushReplacement(
+          rwsPageRoute(const LoginScreen(registrationSuccess: true)),
+        );
+      }
     } on FirebaseAuthException catch (e) {
       debugPrint('Register error: ${e.code} - ${e.message}');
 
@@ -113,11 +116,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final mutedColor = RwsTheme.mutedColor(context);
+    final brandColor = RwsTheme.brandTextColor(context);
+
     return Scaffold(
-      backgroundColor: registerLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: registerLight,
-        foregroundColor: registerDark,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: textColor,
         elevation: 0,
         title: const Text(
           'Daftar Akun',
@@ -165,24 +173,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 22),
 
-                    const Text(
+                    Text(
                       'Buat Akun RWS Racing',
                       style: TextStyle(
                         fontSize: 27,
                         fontWeight: FontWeight.w800,
-                        color: registerDark,
+                        color: textColor,
                       ),
                     ),
 
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
                       'Daftar sekarang untuk mulai menikmati '
                       'layanan RWS Racing.',
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.5,
-                        color: Colors.black54,
+                        color: mutedColor,
                       ),
                     ),
 
@@ -361,16 +369,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: _loading
                           ? null
                           : () {
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (_) => const LoginScreen(),
-                                ),
-                                (route) => false,
-                              );
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                              } else {
+                                Navigator.of(context).pushReplacement(
+                                  rwsPageRoute(const LoginScreen()),
+                                );
+                              }
                             },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: registerTeal,
-                        side: const BorderSide(color: registerTeal),
+                        foregroundColor: brandColor,
+                        side: BorderSide(color: brandColor),
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -391,22 +400,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 24),
 
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.verified_user_outlined,
                           size: 17,
-                          color: registerTeal,
+                          color: brandColor,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             'Akun dikelola dengan Firebase Authentication',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.black45,
+                              color: isDark ? Colors.white38 : Colors.black45,
                             ),
                           ),
                         ),
@@ -449,18 +458,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         prefixIcon: Icon(icon, color: registerTeal),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Theme.of(context).cardColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 18,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: RwsTheme.borderColor(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: RwsTheme.borderColor(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

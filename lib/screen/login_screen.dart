@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../theme/app_theme.dart';
 import 'register_screen.dart';
 
-const Color rwsTeal = Color(0xFF105A6A);
-const Color rwsDark = Color(0xFF12343B);
-const Color rwsLight = Color(0xFFF2F7F8);
+const Color rwsTeal = RwsTheme.teal;
+const Color rwsDark = RwsTheme.navy;
+const Color rwsLight = RwsTheme.lightBg;
 
 class LoginScreen extends StatefulWidget {
   final bool registrationSuccess;
@@ -107,17 +108,31 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _openRegister() {
-    Navigator.push(
+  Future<void> _openRegister() async {
+    final registered = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+      rwsPageRoute<bool>(const RegisterScreen()),
     );
+
+    if (registered == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registrasi berhasil! Silakan login.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final mutedColor = RwsTheme.mutedColor(context);
+    final brandColor = RwsTheme.brandTextColor(context);
+
     return Scaffold(
-      backgroundColor: rwsLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -161,22 +176,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    const Text(
+                    Text(
                       'Selamat Datang!',
                       style: TextStyle(
                         fontSize: 29,
                         fontWeight: FontWeight.w800,
-                        color: rwsDark,
+                        color: textColor,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Login untuk melanjutkan ke RWS Racing '
                       'dan nikmati pengalaman terbaik.',
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.5,
-                        color: Colors.black54,
+                        color: mutedColor,
                       ),
                     ),
 
@@ -318,8 +333,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     OutlinedButton(
                       onPressed: _loading ? null : _openRegister,
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: rwsTeal,
-                        side: const BorderSide(color: rwsTeal),
+                        foregroundColor: brandColor,
+                        side: BorderSide(color: brandColor),
                         minimumSize: const Size.fromHeight(52),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -340,11 +355,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 28),
 
-                    const Text(
+                    Text(
                       'RWS RACING  •  RIDE. UPGRADE. TOGETHER.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.black45,
+                        color: isDark ? Colors.white38 : Colors.black45,
                         fontSize: 10,
                         letterSpacing: 1,
                         fontWeight: FontWeight.w600,
@@ -385,18 +400,18 @@ class _LoginScreenState extends State<LoginScreen> {
         prefixIcon: Icon(icon, color: rwsTeal),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Theme.of(context).cardColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 18,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: RwsTheme.borderColor(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: RwsTheme.borderColor(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

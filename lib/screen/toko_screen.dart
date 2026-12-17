@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import 'booking_screen.dart';
+
 class TokoScreen extends StatefulWidget {
-  const TokoScreen({super.key});
+  final bool showBackButton;
+
+  const TokoScreen({super.key, this.showBackButton = true});
 
   @override
   State<TokoScreen> createState() => _TokoScreenState();
 }
 
 class _TokoScreenState extends State<TokoScreen> {
-  static const Color teal = Color(0xFF105A6A);
-  static const Color navy = Color(0xFF102F49);
+  static const Color teal = RwsTheme.teal;
+  static const Color navy = RwsTheme.navy;
 
   final TextEditingController _searchController = TextEditingController();
+  final Set<String> _favoriteProducts = {};
 
   String selectedCategory = 'Semua';
   String searchQuery = '';
 
   final List<String> categories = [
     'Semua',
+    'Favorit',
     'Oli',
     'Mesin',
     'CVT',
@@ -112,11 +119,14 @@ class _TokoScreenState extends State<TokoScreen> {
 
   List<Map<String, dynamic>> get filteredProducts {
     return products.where((product) {
+      final productName = product['name'].toString();
       final matchesCategory =
           selectedCategory == 'Semua' ||
-          product['category'] == selectedCategory;
+          (selectedCategory == 'Favorit'
+              ? _favoriteProducts.contains(productName)
+              : product['category'] == selectedCategory);
 
-      final name = product['name'].toString().toLowerCase();
+      final name = productName.toLowerCase();
       final matchesSearch = name.contains(searchQuery.toLowerCase());
 
       return matchesCategory && matchesSearch;
@@ -206,24 +216,46 @@ class _TokoScreenState extends State<TokoScreen> {
   // HEADER
 
   Widget _buildHeader() {
+    final canPop = widget.showBackButton && Navigator.canPop(context);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 15, 20, 20),
       child: Row(
         children: [
-          Material(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(13),
-            child: InkWell(
+          if (canPop) ...[
+            Material(
+              color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(13),
-              onTap: () => Navigator.pop(context),
-              child: const SizedBox(
-                width: 43,
-                height: 43,
-                child: Icon(Icons.arrow_back_rounded),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(13),
+                onTap: () => Navigator.pop(context),
+                child: const SizedBox(
+                  width: 43,
+                  height: 43,
+                  child: Icon(Icons.arrow_back_rounded),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 13),
+            const SizedBox(width: 13),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: RwsTheme.brandGradient,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Text(
+                'RWS',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,7 +416,7 @@ class _TokoScreenState extends State<TokoScreen> {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            separatorBuilder: (context, index) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final category = categories[index];
               final selected = selectedCategory == category;
@@ -450,10 +482,53 @@ class _TokoScreenState extends State<TokoScreen> {
                     color: teal.withValues(alpha: 0.09),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(
-                    product['icon'] as IconData,
-                    size: 58,
-                    color: teal,
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Icon(
+                          product['icon'] as IconData,
+                          size: 56,
+                          color: teal,
+                        ),
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: GestureDetector(
+                          onTap: () {
+                            final pName = product['name'].toString();
+                            setState(() {
+                              if (_favoriteProducts.contains(pName)) {
+                                _favoriteProducts.remove(pName);
+                              } else {
+                                _favoriteProducts.add(pName);
+                              }
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              _favoriteProducts.contains(
+                                    product['name'].toString(),
+                                  )
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 16,
+                              color:
+                                  _favoriteProducts.contains(
+                                    product['name'].toString(),
+                                  )
+                                  ? Colors.redAccent
+                                  : mutedColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -603,17 +678,27 @@ class _TokoScreenState extends State<TokoScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () {
+                      final productName = product['name'].toString();
+                      final priceInt = product['price'] as int;
+                      final category = product['category'].toString();
+                      final desc = product['description'].toString();
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Fitur pemesanan produk belum diaktifkan.',
+                      Navigator.push(
+                        this.context,
+                        rwsPageRoute(
+                          BookingScreen(
+                            namaLayanan: 'Pemasangan $productName',
+                            hargaLayanan: formatRupiah(priceInt),
+                            hargaEstimasi: priceInt,
+                            detailLayanan: 'Sparepart ($category): $desc',
+                            catatanTambahan:
+                                'Pemesanan & pemasangan $productName di bengkel.',
                           ),
                         ),
                       );
                     },
-                    icon: const Icon(Icons.shopping_cart_outlined),
-                    label: const Text('Pilih Produk'),
+                    icon: const Icon(Icons.calendar_month_rounded),
+                    label: const Text('Pesan & Pasang di Bengkel'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: teal,
                       foregroundColor: Colors.white,

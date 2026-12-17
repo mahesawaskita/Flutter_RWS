@@ -1,73 +1,90 @@
 import 'package:flutter/material.dart';
 
+import '../main.dart';
+import '../theme/app_theme.dart';
 import 'booking_screen.dart';
+import 'riwayat_booking_screen.dart';
 
 class LayananScreen extends StatelessWidget {
-  const LayananScreen({super.key});
+  final bool showBackButton;
 
-  static const Color teal = Color(0xFF105A6A);
-  static const Color navy = Color(0xFF102F49);
+  const LayananScreen({super.key, this.showBackButton = true});
+
+  static const Color teal = RwsTheme.teal;
+  static const Color navy = RwsTheme.navy;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = Theme.of(context).colorScheme.onSurface;
-    final mutedColor = isDark
-        ? const Color(0xFFB8C4CC)
-        : const Color(0xFF718096);
+    final mutedColor = RwsTheme.mutedColor(context);
+    final canPop = showBackButton && Navigator.canPop(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: teal,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: true,
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.arrow_back_rounded, size: 20),
+                ),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                gradient: RwsTheme.brandGradient,
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: const Center(
-                child: Text(
-                  'R',
-                  style: TextStyle(
-                    color: teal,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                  ),
+              child: const Text(
+                'RWS',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  letterSpacing: 1,
                 ),
               ),
             ),
-            const SizedBox(width: 11),
-            const Expanded(
-              child: Text(
-                'RWS RACING',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: 1,
-                ),
+            const SizedBox(width: 10),
+            Text(
+              'Katalog Layanan',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+                color: textColor,
               ),
             ),
           ],
         ),
         actions: [
           IconButton(
+            tooltip: 'Riwayat Booking',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Belum ada notifikasi.')),
-              );
+              if (canPop) {
+                Navigator.push(
+                  context,
+                  rwsPageRoute(
+                    const RiwayatBookingScreen(showBackButton: true),
+                  ),
+                );
+              } else {
+                RwsRacingApp.homeTabNotifier.value = 2;
+              }
             },
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(Icons.history_rounded),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
         ],
       ),
 
@@ -706,8 +723,8 @@ class LayananScreen extends StatelessWidget {
 
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => BookingScreen(
+                        rwsPageRoute(
+                          BookingScreen(
                             namaLayanan: title,
                             hargaLayanan: price,
                             detailLayanan: features.join(', '),
